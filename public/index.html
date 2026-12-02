@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gym Board</title>
+<meta name="description" content="Kyle's 3-day rotation: today's workout, set logging and rest timer.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gym Board">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="bar">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4"></path><path d="M6.5 12h11" stroke="#E11B22" stroke-width="2.1"></path>
+      </svg>
+    </span>
+    <span class="brand">Gym Board</span>
+    <button class="status" id="status" type="button" title="Sync status"><span class="dot"></span><span id="statusText">Loading</span></button>
+  </div>
+</header>
+
+<main id="root" class="wrap"></main>
+
+<div class="restbar" id="restbar" hidden>
+  <div class="restfill" id="restfill"></div>
+  <div class="restrow">
+    <span class="restlabel" id="restlabel">Rest</span>
+    <span class="resttime" id="resttime">0:00</span>
+    <button type="button" class="restbtn" id="restplus">+30s</button>
+    <button type="button" class="restbtn" id="restskip">Skip</button>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Sections">
+  <button type="button" data-go="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg><span>Today</span></button>
+  <button type="button" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>History</span></button>
+  <button type="button" data-go="program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg><span>Program</span></button>
+  <button type="button" data-go="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l7 3v5.5c0 4.2-3 7.4-7 8.5-4-1.1-7-4.3-7-8.5V6.5z"/><path d="M9 12l2 2 4-4"/></svg><span>Rules</span></button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/program.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

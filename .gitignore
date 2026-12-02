@@ -1,0 +1,5 @@
+node_modules/
+.netlify/
+.local-store/
+tests/out/
+.DS_Store
