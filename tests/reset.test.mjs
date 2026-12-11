@@ -48,11 +48,11 @@ test('GB_PIN_RESET clears the PIN and old tokens once', async () => {
   assert.deepEqual((await call(auth, 'GET')).body, { pinSet: true });
   assert.equal((await call(state, 'GET', null, fresh.body.token)).status, 200);
   assert.equal((await call(auth, 'POST', { mode: 'setup', pin: '1111' })).status, 409);
-  delete process.env.GB_PIN_RESET;
 });
 
 test('workout data survives a PIN reset', async () => {
   const t = (await call(auth, 'POST', { mode: 'login', pin: '4826' })).body.token;
+  assert.ok(t, 'still logged in under the same reset value');
   const cur = await call(state, 'GET', null, t);
   await call(state, 'PUT', { rev: cur.body.rev, state: { sets: { s1: { id: 's1', reps: 10 } } } }, t);
   process.env.GB_PIN_RESET = 'second-reset';
@@ -61,4 +61,18 @@ test('workout data survives a PIN reset', async () => {
   const after = await call(state, 'GET', null, t2);
   assert.deepEqual(after.body.state.sets.s1, { id: 's1', reps: 10 });
   delete process.env.GB_PIN_RESET;
+});
+
+test('the reset value in code clears a PIN saved by the old build', async () => {
+  // A PIN saved before this fix has no resetNonce, like the live one on Dec 10.
+  const { openStore } = await import('../src/store.mjs');
+  const store = await openStore();
+  const a = JSON.parse(await store.get('auth'));
+  delete a.resetNonce;
+  await store.setJSON('auth', a);
+  assert.deepEqual((await call(auth, 'GET')).body, { pinSet: false });
+  const r = await call(auth, 'POST', { mode: 'setup', pin: '7538' });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await call(auth, 'GET')).body, { pinSet: true }, 'and it resets only once');
+  assert.equal((await call(auth, 'POST', { mode: 'login', pin: '7538' })).status, 200);
 });

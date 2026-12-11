@@ -30,8 +30,9 @@ Netlify Functions, Netlify Blobs storage, no build step.
 
 ## Forgot the PIN
 
-Netlify -> this site -> Blobs -> store `gym-board` -> delete the key `auth`.
-The next visit asks for a new PIN. Workouts are untouched.
+Change `PIN_RESET` in `src/auth-lib.mjs` to any new value and push (or set the
+Netlify env var `GB_PIN_RESET` and redeploy). The next visit asks for a new
+PIN; every phone has to enter it again. Workouts are untouched.
 
 ## Change the program
 
