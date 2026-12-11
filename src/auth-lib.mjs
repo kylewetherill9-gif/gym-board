@@ -44,10 +44,31 @@ export function bearer(req) {
   return m ? m[1] : null;
 }
 
+// PIN reset without touching Netlify Blobs by hand: set the Netlify env var
+// GB_PIN_RESET to any new value and redeploy. The first request after that
+// clears the old PIN and every phone's token; the next visit sets a new PIN.
+// Workout data is not touched. One value resets once.
+const resetValue = () => process.env.GB_PIN_RESET || '';
+
+export async function loadAuth(store) {
+  const auth = await store.get(AUTH_KEY, { type: 'json' });
+  if (!auth) return null;
+  if (resetValue() && auth.resetNonce !== resetValue()) {
+    await store.delete(AUTH_KEY);
+    return null;
+  }
+  return auth;
+}
+
+export function stampReset(auth) {
+  if (resetValue()) auth.resetNonce = resetValue();
+  return auth;
+}
+
 export async function isAuthorized(req, store) {
   const token = bearer(req);
   if (!token) return false;
-  const auth = await store.get(AUTH_KEY, { type: 'json' });
+  const auth = await loadAuth(store);
   if (!auth) return false;
   const h = sha(token);
   return (auth.tokens || []).some((t) => t.h === h);

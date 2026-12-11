@@ -3,14 +3,15 @@
 // POST /api/auth { mode:"login", pin } -> { token }   401 wrong PIN, 429 locked
 
 import { openStore, json } from '../../src/store.mjs';
-import { AUTH_KEY, MAX_FAILS, LOCK_MS, validPin, newAuth, pinMatches, issueToken } from '../../src/auth-lib.mjs';
+import { AUTH_KEY, MAX_FAILS, LOCK_MS, validPin, newAuth, pinMatches, issueToken, loadAuth, stampReset } from '../../src/auth-lib.mjs';
+
+const PIN_TAKEN = { error: 'A PIN is already set. Enter it instead.', pinSet: true };
 
 export default async function handler(req) {
   const store = await openStore();
 
   if (req.method === 'GET') {
-    const auth = await store.get(AUTH_KEY, { type: 'json' });
-    return json({ pinSet: !!auth });
+    return json({ pinSet: !!(await loadAuth(store)) });
   }
 
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -25,16 +26,19 @@ export default async function handler(req) {
   if (!validPin(pin)) return json({ error: 'PIN must be 4 digits' }, 400);
 
   if (body.mode === 'setup') {
-    const auth = newAuth(pin);
+    // Two locks on "first phone sets the PIN, nobody overwrites it": check
+    // first, then a create-only write that the store itself refuses if
+    // another request got there in between.
+    if (await loadAuth(store)) return json(PIN_TAKEN, 409);
+    const auth = stampReset(newAuth(pin));
     const token = issueToken(auth);
-    // onlyIfNew: the first phone sets the PIN; nobody can overwrite it later.
-    const { modified } = await store.setJSON(AUTH_KEY, auth, { onlyIfNew: true });
-    if (!modified) return json({ error: 'A PIN is already set. Enter it instead.', pinSet: true }, 409);
+    const res = await store.setJSON(AUTH_KEY, auth, { onlyIfNew: true });
+    if (res && res.modified === false) return json(PIN_TAKEN, 409);
     return json({ token });
   }
 
   if (body.mode === 'login') {
-    const auth = await store.get(AUTH_KEY, { type: 'json' });
+    const auth = await loadAuth(store);
     if (!auth) return json({ error: 'No PIN yet. Set one first.', pinSet: false }, 404);
 
     const now = Date.now();

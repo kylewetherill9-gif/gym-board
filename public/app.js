@@ -330,23 +330,37 @@
   });
 
   // ---------- PIN screen ----------
-  var pinMode = 'login', pinDigits = '', pinFirst = '', pinMsg = '';
+  var pinMode = 'checking', pinDigits = '', pinFirst = '', pinMsg = '';
+  // Ask the server which screen to show. Until it answers, show neither, so the
+  // phone never flashes "Set a PIN" when a PIN already exists.
+  function refreshPinMode(keepMsg) {
+    return fetch('/api/auth', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (b) {
+      pinMode = b.pinSet ? 'login' : 'setup';
+      pinDigits = ''; pinFirst = '';
+      if (!keepMsg) pinMsg = '';
+      renderPin();
+    }).catch(function () {
+      pinMode = 'offline';
+      pinMsg = 'No connection. Unlocking needs signal the first time.';
+      renderPin();
+    });
+  }
   function showPin() {
     topbar.hidden = false;
     tabbar.hidden = true;
     document.getElementById('restbar').hidden = true;
     setStatus('', 'Locked');
-    fetch('/api/auth').then(function (r) { return r.json(); }).then(function (b) {
-      pinMode = b.pinSet ? 'login' : 'setup';
-      pinDigits = ''; pinFirst = ''; pinMsg = '';
-      renderPin();
-    }).catch(function () {
-      pinMsg = 'No connection. Unlock needs signal the first time.';
-      renderPin();
-    });
+    pinMode = 'checking';
     renderPin();
+    refreshPinMode(false);
   }
   function renderPin() {
+    if (pinMode === 'checking' || pinMode === 'offline') {
+      root.innerHTML = '<section class="pin"><h1>Gym Board</h1><p class="muted">' +
+        (pinMode === 'checking' ? 'Checking your lock…' : '') + '</p><p class="pinmsg" id="pinmsg">' + esc(pinMsg) + '</p>' +
+        (pinMode === 'offline' ? '<button type="button" class="btn ghost small" data-act="pinretry">Try again</button>' : '') + '</section>';
+      return;
+    }
     var title = pinMode === 'setup' ? (pinFirst ? 'Enter it again' : 'Set a 4-digit PIN') : 'Enter your PIN';
     var sub = pinMode === 'setup' ? 'You enter it once per phone.' : 'Once per phone.';
     var dots = '';
@@ -380,7 +394,7 @@
     }
     var pin = pinDigits;
     fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: pinMode, pin: pin }) })
-      .then(function (r) { return r.json().then(function (b) { return { r: r, b: b }; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { r: r, b: b }; }); })
       .then(function (x) {
         if (x.r.ok && x.b.token) {
           token = x.b.token;
@@ -388,11 +402,16 @@
           start();
           return;
         }
-        if (x.r.status === 409) pinMode = 'login';
-        if (x.r.status === 404) pinMode = 'setup';
-        pinMsg = (x.b.error || 'That didn’t work.') + (x.b.triesLeft ? ' ' + x.b.triesLeft + ' tries left.' : '');
         pinDigits = ''; pinFirst = '';
-        renderPin();
+        if (x.r.status === 401 || x.r.status === 429 || x.r.status === 400) {
+          pinMsg = (x.b.error || 'Wrong PIN.') + (x.b.triesLeft ? ' ' + x.b.triesLeft + ' tries left.' : '');
+          renderPin();
+          return;
+        }
+        // 409, 404 or a server error: the screen may be the wrong one. Ask the
+        // server again instead of leaving the phone stuck on it.
+        pinMsg = x.b.error || 'Something went wrong. Enter your PIN again.';
+        refreshPinMode(true);
       })
       .catch(function () {
         pinMsg = 'No connection. Try again with signal.';
@@ -642,6 +661,7 @@
       return;
     }
     var act = b.getAttribute('data-act');
+    if (act === 'pinretry') { showPin(); return; }
     var info = rowInfo(b);
     if (act === 'plus' || act === 'minus') {
       var out = info.row.querySelector('output');

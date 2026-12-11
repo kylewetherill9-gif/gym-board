@@ -22,6 +22,13 @@ function localStore(dir) {
     },
     async setJSON(key, value, opts = {}) {
       await mkdir(dir, { recursive: true });
+      // GB_LOCAL_STORE_PLAIN=1 behaves like @netlify/blobs 8.x: no create-only
+      // writes and no return value. Tests run both ways, because the Dec 10
+      // lockout came from a test store that was kinder than the real one.
+      if (process.env.GB_LOCAL_STORE_PLAIN) {
+        await writeFile(file(key), JSON.stringify(value));
+        return undefined;
+      }
       if (opts.onlyIfNew) {
         try {
           await writeFile(file(key), JSON.stringify(value), { flag: 'wx' });

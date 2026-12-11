@@ -6,11 +6,11 @@
   "description": "Kyle's 3-day workout rotation: today's workout, set logging, rest timer, offline sync.",
   "scripts": {
     "check": "node --check public/app.js && node --check public/sw.js && node --check public/program.js && node --check netlify/functions/state.mjs && node --check netlify/functions/auth.mjs && node --check src/store.mjs && node --check src/auth-lib.mjs",
-    "test": "node --test tests/api.test.mjs",
+    "test": "node --test tests/api.test.mjs tests/reset.test.mjs",
     "dev": "node scripts/dev-server.mjs",
     "program": "python3 scripts/build-program.py"
   },
   "dependencies": {
-    "@netlify/blobs": "^8.1.0"
+    "@netlify/blobs": "^11.1.13"
   }
 }

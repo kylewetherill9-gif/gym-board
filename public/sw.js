@@ -1,7 +1,9 @@
 // Offline shell for Gym Board. The app has to open with no signal in a gym basement.
-// Cache-first for the shell, never cache the API (app.js keeps its own copy).
+// Network first, so a fix reaches the phone on the next load; the cached copy
+// is the fallback when there is no signal. Never cache the API (app.js keeps
+// its own copy of the board).
 
-const VERSION = 'gb-v1';
+const VERSION = 'gb-v2';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/program.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -21,17 +23,14 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/api/')) return;
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((hit) => {
-      const net = fetch(e.request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => hit || caches.match('/index.html'));
-      return hit || net;
-    })
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((hit) => hit || caches.match('/index.html')))
   );
 });
